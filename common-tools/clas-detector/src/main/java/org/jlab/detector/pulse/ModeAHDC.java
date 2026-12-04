@@ -60,6 +60,7 @@ public class ModeAHDC extends HipoExtractor  {
         private float[] samplesCorr; // samples after baseline subtraction
         private float slopeMax;
         private int slopeMaxBin;
+        private float fittedPedestalBin;
     }
     
     /**
@@ -166,11 +167,13 @@ public class ModeAHDC extends HipoExtractor  {
 
         /// --- Compute the pedestal using a fit of 3 points around the minimum
         p.pedestal = p.samples[p.binMin]; // default value
+        p.fittedPedestalBin = p.binMin; // default value
         if (p.binMin > 0 && p.binMin < p.numberOfBins-1) {
             float[] x = {p.binMin-1, p.binMin, p.binMin+1};
             float[] y = {p.samples[p.binMin-1], p.samples[p.binMin], p.samples[p.binMin+1]};
             float[] r = parabolicInterpolation(x, y);
             p.pedestal = r[1]; 
+            p.fittedPedestalBin = r[0];
         }
         
         /// --- Check if the signal saturates
@@ -198,7 +201,11 @@ public class ModeAHDC extends HipoExtractor  {
         /// --- Remove the baseline
         p.samplesCorr = new float[p.samples.length];
         for (int bin = 0; bin < p.numberOfBins; bin++) {
-            p.samplesCorr[bin] = Math.max(p.samples[bin] - p.pedestal, 0);
+            if (bin < p.fittedPedestalBin) {
+                p.samplesCorr[bin] = 0;
+            } else {
+                p.samplesCorr[bin] = Math.max(p.samples[bin] - p.pedestal, 0);
+            }
         }
 
         /// --- Compute the maximum amplitude of the reduced signal
