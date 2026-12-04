@@ -256,12 +256,12 @@ public class ModeAHDC extends HipoExtractor  {
             //Crossing the threshold before the peak
             int binRise = -99;
             float slopeRise = 0;
-            for (int bin = 0; bin < p.binMax - 1; bin++){
-                if (p.samplesCorr[bin] < threshold && p.samplesCorr[bin+1] >= threshold && p.samplesCorr[bin+1] < ADC_LIMIT) {
+            for (int bin = 0; bin <= p.binMax-1; bin++){
+                if (p.samplesCorr[bin] < threshold && p.samplesCorr[bin+1] >= threshold && p.samplesCorr[bin+1]+p.pedestal < ADC_LIMIT) {
                     binRise = bin; //Here we keep only the last time the signal crosses the threshold
                     slopeRise = p.samplesCorr[binRise+1] - p.samplesCorr[binRise];
                 } 
-                else if (bin > 0 && p.samplesCorr[bin] < threshold && p.samplesCorr[bin+1] >= threshold) { // we enter here if p.samplesCorr[bin+1] >= ADC_LIMIT; in that scenario, the slope is underestimated
+                else if (bin > 0 && p.samplesCorr[bin] < threshold && p.samplesCorr[bin+1] >= threshold) { // we enter here if p.samplesCorr[bin+1] + pdestal >= ADC_LIMIT; in that scenario, the slope is underestimated
                     binRise = bin;
                     slopeRise = p.samplesCorr[binRise] - p.samplesCorr[binRise-1]; // we extrapolate using the previous slope
                 }
