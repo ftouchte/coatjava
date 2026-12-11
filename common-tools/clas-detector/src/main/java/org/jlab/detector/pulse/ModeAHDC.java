@@ -251,7 +251,7 @@ public class ModeAHDC extends HipoExtractor  {
         // threshold
         float threshold = this.amplitudeFractionCFA*p.adcMax;
 
-        if (threshold < ADC_LIMIT) {
+        if (threshold < ADC_LIMIT-p.pedestal) {
 
             //Crossing the threshold before the peak
             int binRise = -99;
