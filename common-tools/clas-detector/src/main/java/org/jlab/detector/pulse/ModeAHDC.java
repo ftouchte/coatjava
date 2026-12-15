@@ -161,7 +161,7 @@ public class ModeAHDC extends HipoExtractor  {
         // Find the maximum
         p.binMax = 0;
         int smax = 0;
-        for (int bin = baselineLength; bin < p.numberOfBins; bin++) {
+        for (int bin = 0; bin < p.numberOfBins; bin++) {
             if (p.samples[bin] > smax) {
                 smax = p.samples[bin];
                 p.binMax = bin;
