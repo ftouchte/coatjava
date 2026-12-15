@@ -29,6 +29,8 @@ public class ModeAHDC extends HipoExtractor  {
     private final short ADC_LIMIT = 3600;
     //number of consecutive samples exceeding threshold to consider a saturation plateau
     private final int consecutiveSaturatingSamples = 3;
+    // Baseline length in number of bins
+    private final int baselineLength = 4;
     //Sampling time in ns
     private final float samplingTime = 48.0f;
     //CF threshold
@@ -144,11 +146,22 @@ public class ModeAHDC extends HipoExtractor  {
      */
     public int waveformADCProcessing(AHDCPulse p)
     {
+
+        /// --- Check if the signal saturates
+        ArrayList<Integer> saturatedBins = new ArrayList<>();
+        for (int bin = 0; bin < p.numberOfBins; bin++) {
+            if (p.samples[bin] > ADC_LIMIT) {
+                saturatedBins.add(bin);
+            }
+        }
+        if (saturatedBins.size() > consecutiveSaturatingSamples) {
+            this.assignValidType(1, p); // this is a saturated signal
+        }
         
         // Find the maximum
         p.binMax = 0;
         int smax = 0;
-        for (int bin = 0; bin < p.numberOfBins; bin++) {
+        for (int bin = baselineLength; bin < p.numberOfBins; bin++) {
             if (p.samples[bin] > smax) {
                 smax = p.samples[bin];
                 p.binMax = bin;
@@ -175,16 +188,18 @@ public class ModeAHDC extends HipoExtractor  {
             p.pedestal = r[1]; 
             p.fittedPedestalBin = r[0];
         }
-        
-        /// --- Check if the signal saturates
-        ArrayList<Integer> saturatedBins = new ArrayList<>();
-        for (int bin = 0; bin < p.numberOfBins; bin++) {
-            if (p.samples[bin] > ADC_LIMIT) {
-                saturatedBins.add(bin);
+        else if (p.binMin == 0 && p.wftype != 1) {
+            // Find the minimum 6 six before the maximum
+            p.binMin = p.binMax;
+            smin = smax;
+            for (int bin = p.binMax-1; bin >= 0 && bin >= p.binMax-6; bin--) {
+                if (p.samples[bin] < smin) {
+                    smin = p.samples[bin];
+                    p.binMin = bin;
+                }
             }
-        }
-        if (saturatedBins.size() > consecutiveSaturatingSamples) {
-            this.assignValidType(1, p); // this is a saturated signal
+            p.pedestal = p.samples[p.binMin]; // default value
+            p.fittedPedestalBin = p.binMin; // default value
         }
 
         /// --- Compute the maximum slope
